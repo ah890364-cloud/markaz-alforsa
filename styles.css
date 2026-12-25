@@ -370,7 +370,7 @@ summary:focus-visible{outline:3px solid var(--aqua);outline-offset:4px;border-ra
 .footer-inner{display:grid;gap:14px}
 .footer-brand{display:flex;flex-direction:column;gap:4px}
 .footer-logo{
-  display:block;height:120px;width:auto;align-self:flex-start;
+  display:block;height:150px;width:auto;align-self:flex-start;
   background:#fff;border-radius:18px;padding:12px;
   box-shadow:0 6px 18px rgba(0,0,0,.18);
 }
@@ -399,7 +399,7 @@ summary:focus-visible{outline:3px solid var(--aqua);outline-offset:4px;border-ra
   .header-inner{min-height:84px}
   .topbar-inner{flex-direction:row;flex-wrap:wrap;gap:6px 26px}
   .brand-logo{height:48px}
-  .footer-logo{height:130px}
+  .footer-logo{height:160px}
   main[id],section[id]{scroll-margin-top:96px}
   .hero{padding:66px 0 62px}
   .hero-grid{grid-template-columns:1.15fr .85fr;align-items:center;gap:40px}
