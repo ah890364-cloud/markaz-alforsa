@@ -246,6 +246,25 @@ summary:focus-visible{outline:3px solid var(--aqua);outline-offset:4px;border-ra
   padding:12px 16px;
 }
 .contact-note{font-size:.9rem;color:var(--muted);margin:16px 0 0;line-height:1.7}
+
+.contact-phone{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.phone-link{
+  display:inline-flex;align-items:center;
+  font-size:1.32rem;font-weight:700;letter-spacing:.02em;
+  color:var(--primary-dark);background:var(--blue-soft);
+  border:1.5px solid #cfe6ec;border-radius:var(--radius-sm);
+  padding:11px 18px;
+}
+.phone-link:hover{background:#e2f3f8;border-color:#b9dae3}
+.phone-link:focus-visible,.wa-chip:focus-visible,.footer-phone:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
+.wa-chip{
+  display:inline-flex;align-items:center;gap:7px;
+  font-size:.92rem;font-weight:600;color:#1f7a6c;
+  background:var(--aqua-soft);border-radius:999px;padding:9px 15px;
+}
+.wa-chip svg{width:18px;height:18px}
+.wa-chip:hover{background:#d2ebe4}
+.btn-wa:hover,.btn-call:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(43,122,143,.18)}
 .action-buttons{display:grid;gap:12px}
 .action-buttons .btn{width:100%}
 .safety{
@@ -262,6 +281,11 @@ summary:focus-visible{outline:3px solid var(--aqua);outline-offset:4px;border-ra
 .footer-brand{display:flex;flex-direction:column;gap:4px}
 .footer-brand strong{font-size:1.1rem;color:#fff}
 .footer-brand span{font-size:.92rem;color:#b8d9e1}
+.footer-phone{
+  margin-top:6px;font-size:1.05rem;font-weight:600;color:#ffffff;
+  letter-spacing:.02em;width:fit-content;
+}
+.footer-phone:hover{color:#bfe4dc}
 .footer-note,.footer-copy{margin:0;font-size:.88rem;color:#a9cdd6;line-height:1.7}
 
 /* ---------- responsive ---------- */
