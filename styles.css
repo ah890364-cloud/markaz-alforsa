@@ -343,7 +343,6 @@ summary:focus-visible{outline:3px solid var(--aqua);outline-offset:4px;border-ra
   padding:11px 18px;
 }
 .phone-link.sm{font-size:1.06rem;padding:8px 14px;background:#f4fafc;border-color:#dcecf1;color:var(--primary)}
-.phone-more{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:2px}
 .phone-link:hover{background:#e2f3f8;border-color:#b9dae3}
 .phone-link:focus-visible,.wa-chip:focus-visible,.footer-phone:focus-visible{outline:3px solid var(--aqua);outline-offset:3px}
 .wa-chip{
