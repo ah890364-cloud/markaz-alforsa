@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ah890364-cloud.github.io/markaz-alforsa/sitemap.xml
