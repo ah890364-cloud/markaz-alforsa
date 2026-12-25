@@ -457,11 +457,11 @@ summary:focus-visible{outline:3px solid var(--aqua);outline-offset:4px;border-ra
 .slider{position:relative}
 .sl-stage{position:relative;overflow:hidden}
 /* light column the ring turns inside */
-.sl-col{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);
-  width:min(94%,548px);height:calc(100% - 70px);z-index:1;pointer-events:none}
+.sl-col{position:absolute;left:50%;bottom:-18px;transform:translateX(-50%);
+  width:min(94%,548px);height:calc(100% - 26px);z-index:1;pointer-events:none}
 .sl-col::before{content:"";position:absolute;inset:0;border-radius:50%/6%;filter:blur(9px);
   background:
-    linear-gradient(90deg,rgba(79,208,255,0) 0%,rgba(130,222,255,.28) 12%,rgba(205,245,255,.13) 50%,rgba(130,222,255,.28) 88%,rgba(79,208,255,0) 100%),
+    linear-gradient(90deg,rgba(79,208,255,0) 0%,rgba(130,222,255,.16) 18%,rgba(205,245,255,.14) 50%,rgba(130,222,255,.16) 82%,rgba(79,208,255,0) 100%),
     radial-gradient(76% 96% at 50% 64%,rgba(180,235,255,.26),rgba(79,208,255,.10) 56%,transparent 90%),
     linear-gradient(180deg,transparent 0%,rgba(79,208,255,.08) 26%,rgba(79,208,255,.20) 88%,transparent 100%)}
 .sl-col::after{content:"";position:absolute;left:4%;right:4%;top:2px;height:16px;border-radius:50%;
