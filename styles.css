@@ -213,11 +213,14 @@ main[id],section[id]{scroll-margin-top:80px}
   padding:30px 22px;box-shadow:var(--shadow-sm);display:flex;flex-direction:column;
   align-items:center;text-align:center;
 }
-.team-mark{
-  display:grid;place-items:center;width:52px;height:52px;border-radius:50%;
-  background:var(--aqua-soft);color:var(--primary);margin:0 auto 16px;
+.team-avatar{
+  width:96px;height:96px;border-radius:50%;overflow:hidden;display:block;
+  margin:0 auto 18px;background:var(--aqua-soft);
+  box-shadow:0 0 0 4px #fff,0 0 0 5px var(--line);
 }
-.team-mark svg{width:26px;height:26px}
+.team-avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 35%;display:block}
+.team-avatar--icon{display:grid;place-items:center;color:var(--primary);box-shadow:0 0 0 4px #fff,0 0 0 5px var(--line)}
+.team-avatar--icon svg{width:42px;height:42px}
 .team-card h3{font-size:1.12rem;margin:0;line-height:1.6}
 
 
