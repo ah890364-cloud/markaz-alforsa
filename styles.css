@@ -222,6 +222,20 @@ main[id],section[id]{scroll-margin-top:80px}
 .team-card h3{font-size:1.12rem;margin:0;line-height:1.6}
 .team-role{margin:8px 0 0;font-size:.95rem;font-weight:600;color:var(--aqua-deep)}
 
+.team-card--compact{justify-content:center}
+.team-details{
+  margin:16px 0 0;width:100%;display:grid;gap:13px;flex:1 1 auto;align-content:start;
+  background:var(--blue-tint);border:1px solid var(--line);border-radius:16px;
+  padding:15px 16px;text-align:start;
+}
+.td-item{display:grid;gap:5px}
+.td-label{font-size:.82rem;font-weight:700;color:var(--primary-dark)}
+.td-text{margin:0;font-size:.92rem;line-height:1.75;color:var(--ink-soft)}
+.td-list{margin:0;padding-inline-start:1.05rem;font-size:.92rem;line-height:1.72;color:var(--ink-soft)}
+.td-list li{margin:0 0 3px}
+.td-list li::marker{color:var(--aqua-deep)}
+.nw{white-space:nowrap}
+
 
 /* ---------- top quick info ---------- */
 .topbar{
