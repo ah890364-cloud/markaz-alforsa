@@ -551,7 +551,7 @@
   </section>
 
   <!-- Gallery -->
-  <section class="section section-tint" id="gallery">
+  <section class="section section-holo" id="gallery">
     <div class="wrap">
       <header class="section-head">
         <p class="eyebrow">معرض الصور</p>
@@ -560,8 +560,11 @@
       </header>
 
       <div class="slider" data-slider aria-roledescription="carousel" aria-label="صور من داخل مركز الفرصة">
-        <div class="sl-viewport" tabindex="0">
-          <ul class="sl-track">
+        <div class="sl-stage">
+          <div class="sl-col" aria-hidden="true"><span></span><span></span></div>
+          <div class="sl-base" aria-hidden="true"><span></span></div>
+          <div class="sl-viewport" tabindex="0" aria-live="off">
+            <ul class="sl-track">
             <li class="sl-slide">
               <figure class="sl-fig">
                 <div class="sl-imgwrap">
@@ -610,17 +613,21 @@
                 <figcaption>صالة الجلوس</figcaption>
               </figure>
             </li>
-          </ul>
+            </ul>
+          </div>
         </div>
-        <button class="sl-btn sl-prev" type="button" aria-label="الصورة السابقة">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-        </button>
-        <button class="sl-btn sl-next" type="button" aria-label="الصورة التالية">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
-        </button>
-        <div class="sl-dots" role="group" aria-label="اختيار الصورة"></div>
+        <p class="sl-cap">صالة الانتظار</p>
+        <div class="sl-ctl">
+          <button class="sl-btn sl-prev" type="button" aria-label="الصورة السابقة">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+          </button>
+          <div class="sl-dots" role="group" aria-label="اختيار الصورة"></div>
+          <button class="sl-btn sl-next" type="button" aria-label="الصورة التالية">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+          </button>
+        </div>
       </div>
-      <noscript><style>.sl-track{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))!important;gap:14px!important;transform:none!important;height:auto!important}.sl-slide{width:auto!important;height:auto!important}.sl-btn,.sl-dots{display:none!important}.sl-viewport{height:auto!important;aspect-ratio:auto!important;overflow:visible!important}.sl-fig{height:auto!important}.sl-imgwrap{height:auto!important}</style></noscript>
+      <noscript><style>.sl-stage{height:auto!important;min-height:0!important;overflow:visible!important;background:#fff!important;border:0!important;box-shadow:none!important}.sl-viewport{position:static!important;perspective:none!important}.sl-track{position:static!important;display:grid!important;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))!important;gap:14px!important;transform:none!important;transform-style:flat!important}.sl-slide{position:static!important;width:auto!important;transform:none!important}.sl-imgwrap{transform:none!important;opacity:1!important;aspect-ratio:auto!important}.sl-imgwrap img{height:auto!important;object-fit:fill!important}.sl-btn,.sl-dots,.sl-cap{display:none!important}</style></noscript>
     </div>
   </section>
 
@@ -737,116 +744,206 @@
 (function(){
   var root=document.querySelector('[data-slider]');
   if(!root) return;
-  var vp=root.querySelector('.sl-viewport'),
+  var stage=root.querySelector('.sl-stage'),
+      vp=root.querySelector('.sl-viewport'),
       track=root.querySelector('.sl-track'),
       slides=[].slice.call(track.children),
       dotsBox=root.querySelector('.sl-dots'),
       prev=root.querySelector('.sl-prev'),
       next=root.querySelector('.sl-next'),
-      n=slides.length, i=0, timer=null, pauseTimer=null,
-      reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      cap=root.querySelector('.sl-cap'),
+      n=slides.length;
+  if(!n) return;
 
+  var wide=window.matchMedia('(min-width:720px)'),
+      reduceQ=window.matchMedia('(prefers-reduced-motion: reduce)'),
+      PH='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+  var step=360/n,
+      rot=0, target=null, dragging=false,
+      r=200, baseW=200, degPerPx=0.3,
+      cur=-1, visible=true, auto=true, idleTimer=null,
+      lastX=0, lastT=0, vel=0, lastFrame=0;
+
+  /* dots */
   slides.forEach(function(_,k){
     var b=document.createElement('button');
     b.type='button';
     b.setAttribute('aria-label','الصورة '+(k+1)+' من '+n);
-    b.addEventListener('click',function(){ go(k); hold(); });
+    b.addEventListener('click',function(){ goTo(k); userHold(); });
     dotsBox.appendChild(b);
   });
 
-  var wide=window.matchMedia('(min-width:720px)');
-
-  function fit(){
-    if(wide.matches){ vp.style.height=''; return; }
-    var img=slides[i].querySelector('img'),
-        cap=slides[i].querySelector('figcaption'),
-        w=vp.clientWidth;
-    if(!img||!img.naturalWidth||!w) return;
-    var h=Math.round(w*img.naturalHeight/img.naturalWidth)+(cap?cap.offsetHeight:0);
-    vp.style.height=h+'px';
+  /* --- deferred loading on mobile: keep only the nearby images in memory --- */
+  function realSrc(im){ return im.getAttribute('data-src')||im.getAttribute('src')||''; }
+  if(!wide.matches){
+    slides.forEach(function(s){
+      var im=s.querySelector('img');
+      if(im&&im.getAttribute('src')){ im.setAttribute('data-src',im.getAttribute('src')); im.setAttribute('src',PH); }
+    });
+  }
+  function load(im){
+    var src=im.getAttribute('data-src');
+    if(src&&im.getAttribute('src')!==src) im.setAttribute('src',src);
+  }
+  function ensure(c){
+    var lim=wide.matches?n:1;
+    slides.forEach(function(s,k){
+      var d=Math.abs(((k-c)%n+n)%n); d=Math.min(d,n-d);
+      var im=s.querySelector('img');
+      if(im&&d<=lim) load(im);
+    });
   }
 
-  function sync(){
-    track.style.transform='translateX('+(i*100)+'%)';
-    fit();
-    var dots=dotsBox.children;
-    for(var k=0;k<dots.length;k++){
-      if(k===i) dots[k].setAttribute('aria-current','true');
-      else dots[k].removeAttribute('aria-current');
+  function capText(i){ var c=slides[i].querySelector('figcaption'); return c?c.textContent:''; }
+  function ratioOf(s){
+    var im=s.querySelector('img'),
+        w=parseFloat(im.getAttribute('width'))||1,
+        h=parseFloat(im.getAttribute('height'))||1;
+    return {r:h/w,w:w,h:h};
+  }
+
+  function layout(){
+    var stageW=vp.clientWidth||stage.clientWidth||340,
+        mobile=!wide.matches;
+    baseW=Math.round(mobile?Math.min(stageW*0.54,220):Math.min(stageW*0.38,330));
+    r=Math.round(baseW*0.86);
+    vp.style.perspective=Math.round(r*5.6)+'px';
+    degPerPx=57.2958/r;
+    var maxR=1;
+    slides.forEach(function(s){
+      var q=ratioOf(s), wrap=s.querySelector('.sl-imgwrap');
+      if(wrap) wrap.style.aspectRatio=q.w+' / '+q.h;
+      maxR=Math.max(maxR,q.r);
+    });
+    stage.style.height=Math.round(baseW*maxR*1.28)+(mobile?78:96)+'px';
+    slides.forEach(function(s,k){
+      s.style.width=baseW+'px';
+      s.style.transform='translate(-50%,-50%) rotateY('+(k*step).toFixed(2)+'deg) translateZ('+r+'px)';
+    });
+    if(wide.matches) ensure(0);
+    render();
+  }
+
+  function render(){
+    track.style.transform='rotateX(7deg) rotateY('+(-rot).toFixed(2)+'deg)';
+    var c=((Math.round(rot/step)%n)+n)%n,
+        mobile=!wide.matches;
+    for(var k=0;k<n;k++){
+      var a=k*step-rot;
+      a=((a%360)+540)%360-180;
+      var t=Math.min(1,Math.abs(a)/(step*0.9)),
+          sc=1-0.16*t,
+          op=1-0.55*t;
+      if(Math.abs(a)>100) op*=0.5;
+      if(mobile&&Math.abs(a)>96) op=0;
+      var w=slides[k].querySelector('.sl-imgwrap');
+      if(w){
+        w.style.transform='scale('+sc.toFixed(3)+')';
+        w.style.opacity=op.toFixed(2);
+        w.style.zIndex=String(200-Math.round(Math.abs(a)));
+      }
+    }
+    if(c!==cur){
+      cur=c;
+      if(cap) cap.textContent=capText(c);
+      var ds=dotsBox.children;
+      for(var j=0;j<ds.length;j++){
+        if(j===c) ds[j].setAttribute('aria-current','true'); else ds[j].removeAttribute('aria-current');
+      }
+      ensure(c);
     }
   }
 
-  function go(k){
-    i=((k%n)+n)%n;
-    sync();
+  function goTo(k){
+    var base=k*step,
+        t=base+Math.round((rot-base)/360)*360;
+    if(reduceQ.matches){ target=null; rot=t; render(); return; }
+    target=t;
+  }
+  function userHold(){
+    auto=false;
+    if(idleTimer) clearTimeout(idleTimer);
+    idleTimer=setTimeout(function(){ auto=true; },6000);
   }
 
-  var visible=true;
-  function stop(){ if(timer){ clearInterval(timer); timer=null; } }
-  function start(){
-    if(reduce||timer||!visible) return;
-    timer=setInterval(function(){ if(!document.hidden) go(i+1); },5000);
-  }
-  function hold(){
-    stop();
-    if(pauseTimer) clearTimeout(pauseTimer);
-    pauseTimer=setTimeout(start,9000);
+  function tick(ts){
+    var dt=lastFrame?Math.min(80,ts-lastFrame):16; lastFrame=ts;
+    if(dragging){ /* rot driven by pointer */ }
+    else if(target!==null){
+      rot+=(target-rot)*(1-Math.pow(0.02,dt/1000));
+      if(Math.abs(target-rot)<0.06){ rot=target; target=null; }
+    } else if(auto&&!reduceQ.matches&&visible&&!document.hidden){
+      rot+=5*(dt/1000);
+    }
+    if(Math.abs(rot)>1e6) rot%=360;
+    render();
+    requestAnimationFrame(tick);
   }
 
-  if(prev) prev.addEventListener('click',function(){ go(i-1); hold(); });
-  if(next) next.addEventListener('click',function(){ go(i+1); hold(); });
-  vp.addEventListener('keydown',function(e){
-    if(e.key==='ArrowLeft'){ go(i+1); hold(); e.preventDefault(); }
-    if(e.key==='ArrowRight'){ go(i-1); hold(); e.preventDefault(); }
-  });
-
-  var startX=null, dx=0, dragging=false;
+  /* pointer drag: 1:1 with the ring's surface */
   vp.addEventListener('pointerdown',function(e){
     if(e.pointerType==='mouse'&&e.button!==0) return;
-    startX=e.clientX; dx=0; dragging=true;
-    track.style.transition='none';
-    stop();
+    dragging=true; target=null; auto=false;
+    if(idleTimer){ clearTimeout(idleTimer); idleTimer=null; }
+    lastX=e.clientX; lastT=performance.now(); vel=0;
+    vp.classList.add('is-drag');
+    try{ vp.setPointerCapture(e.pointerId); }catch(err){}
   });
   vp.addEventListener('pointermove',function(e){
-    if(!dragging||startX===null) return;
-    dx=e.clientX-startX;
-    if(Math.abs(dx)<3) return;
-    e.preventDefault();
-    track.style.transform='translateX(calc('+(i*100)+'% + '+dx+'px))';
+    if(!dragging) return;
+    var now=performance.now(),
+        dt=Math.max(1,now-lastT),
+        dx=e.clientX-lastX;
+    rot-=dx*degPerPx;
+    vel=(-dx*degPerPx)/dt;
+    lastX=e.clientX; lastT=now;
   });
   function endDrag(){
     if(!dragging) return;
     dragging=false;
-    track.style.transition='';
-    if(Math.abs(dx)>45) go(dx<0?i+1:i-1);
-    else sync();
-    startX=null; dx=0;
-    hold();
+    vp.classList.remove('is-drag');
+    if(reduceQ.matches){ rot=Math.round(rot/step)*step; render(); return; }
+    var proj=rot+vel*140;
+    target=Math.round(proj/step)*step;
+    userHold();
   }
   vp.addEventListener('pointerup',endDrag);
   vp.addEventListener('pointercancel',endDrag);
   vp.addEventListener('pointerleave',endDrag);
-  vp.addEventListener('touchstart',stop,{passive:true});
+
+  root.addEventListener('pointerenter',function(){ auto=false; });
+  root.addEventListener('pointerleave',function(){ if(!dragging) userHold(); });
+  root.addEventListener('focusin',function(){ auto=false; });
+  root.addEventListener('focusout',function(){ userHold(); });
+
+  if(prev) prev.addEventListener('click',function(){ goTo(cur-1); userHold(); });
+  if(next) next.addEventListener('click',function(){ goTo(cur+1); userHold(); });
+  vp.addEventListener('keydown',function(e){
+    if(e.key==='ArrowLeft'){ goTo(cur+1); userHold(); e.preventDefault(); }
+    else if(e.key==='ArrowRight'){ goTo(cur-1); userHold(); e.preventDefault(); }
+  });
+
   if('IntersectionObserver' in window){
-    new IntersectionObserver(function(entries){
-      visible=entries[0].isIntersecting;
-      if(visible){ if(!pauseTimer) start(); } else { stop(); }
+    new IntersectionObserver(function(en){
+      visible=en[0].isIntersecting;
     },{threshold:0.15}).observe(root);
   }
 
-  document.addEventListener('visibilitychange',function(){ if(document.hidden) stop(); else start(); });
+  document.addEventListener('visibilitychange',function(){
+    if(!document.hidden) lastFrame=0;
+  });
 
-  sync(); start();
-  slides.forEach(function(s){
-    var im=s.querySelector('img');
-    if(im) im.addEventListener('load',function(){ if(slides[i]===s) fit(); });
+  var rt=null;
+  window.addEventListener('resize',function(){
+    if(rt) clearTimeout(rt);
+    rt=setTimeout(function(){ layout(); ensure(cur<0?0:cur); },150);
   });
-  window.addEventListener('resize',sync);
-  if(wide.addEventListener) wide.addEventListener('change',sync);
-  window.addEventListener('load',function(){
-    slides.forEach(function(s){ var im=s.querySelector('img'); if(im) im.loading='eager'; });
-    sync();
-  });
+  if(wide.addEventListener) wide.addEventListener('change',function(){ layout(); });
+
+  layout();
+  ensure(0);
+  requestAnimationFrame(tick);
 })();
 </script>
 
